@@ -1402,6 +1402,7 @@ def train_krea2(
     vae_path: str = None,
     te_path: str = None,
     sample_every_n_epochs: int = 0,
+    sample_every_n_steps: int = 0,
     sample_width: int = 512,
     sample_height: int = 512,
     sample_steps: int = 8,
@@ -1545,7 +1546,7 @@ def train_krea2(
                        "falling back to the Turbo checkpoint" if turbo_path
                        else "previews need it or a Turbo checkpoint; disabling previews")
         turbo_lora_path = None
-    do_previews = bool((sample_every_n_epochs or sample_at_first)
+    do_previews = bool((sample_every_n_epochs or sample_every_n_steps or sample_at_first)
                        and sample_prompts and (turbo_path or turbo_lora_path)
                        and vae_path and te_path)
     encoded_prompts = sample_ae = sample_dir = None
@@ -1981,7 +1982,23 @@ def train_krea2(
                     scheduler.step()
                 optimizer.zero_grad(set_to_none=True)
                 pending_accum = 0
+                # Step-based preview (after weights are updated)
             global_step += 1
+            if (do_previews and sample_every_n_steps
+                    and global_step % sample_every_n_steps == 0
+                    and turbo_net is not None):
+                try:
+                    prev_enc, prev_w, prev_h, prev_seed = encoded_prompts, sample_width, sample_height, sample_seed
+                    if prev_seed == 0:
+                        prev_seed = random.randint(1, 2**31 - 1)
+                    _, _ = sample_previews_on_dit(dit, turbo_net, turbo_diffb, sample_ae, prev_enc,
+                                    sample_dir, global_step, output_name=output_name,
+                                    steps=sample_steps, cfg_scale=sample_cfg_scale,
+                                    neg=encoded_negative, width=prev_w, height=prev_h,
+                                    seed=prev_seed, blocks_to_swap=blocks_to_swap, device=device,
+                                    prompts=sample_prompts)
+                except Exception:
+                    pass
             loss_recorder.add(epoch=epoch, step=i, loss=loss.item())
             if loss_watch is not None:
                 loss_watch.observe(epoch=epoch + 1, step=global_step,

@@ -78,6 +78,7 @@ def setup_parser() -> argparse.ArgumentParser:
     p.add_argument("--text_encoder", default=None, help="bf16 Qwen3-VL-4B (for preview prompt encode)")
     p.add_argument("--sample_prompts", default=None, help="Sample-prompts file (one prompt per line)")
     p.add_argument("--sample_every_n_epochs", type=int, default=0)
+    p.add_argument("--sample_every_n_steps", type=int, default=0)
     p.add_argument("--sample_width", type=int, default=512)
     p.add_argument("--sample_height", type=int, default=512)
     p.add_argument("--sample_steps", type=int, default=8, help="Preview denoising steps (Turbo default 8)")
@@ -177,6 +178,7 @@ def main():
         sample_prompts=prompts, turbo_path=args.turbo_dit, turbo_lora_path=args.turbo_lora,
         vae_path=args.vae, te_path=args.text_encoder,
         sample_every_n_epochs=args.sample_every_n_epochs,
+        sample_every_n_steps=args.sample_every_n_steps,
         sample_width=args.sample_width, sample_height=args.sample_height,
         sample_steps=args.sample_steps, sample_cfg_scale=args.sample_cfg_scale,
         sample_negative=args.sample_negative, sample_at_first=args.sample_at_first,
